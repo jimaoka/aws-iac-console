@@ -1,0 +1,9 @@
+# Go
+bin/
+
+# Environment
+.env
+
+# Web
+web/node_modules/
+web/dist/
