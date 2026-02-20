@@ -8,7 +8,7 @@ API リクエストを受けて対象クラスタの HCL ファイル（`main.tf
 
 ### バックエンド
 
-- Go + Echo v4
+- Go + Gin
 - hashicorp/hcl/v2 (hclwrite) — HCL 生成・パース
 - google/go-github/v60 — GitHub API (Git Data API)
 

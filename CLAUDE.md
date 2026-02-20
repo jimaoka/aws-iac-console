@@ -19,7 +19,7 @@ make web-build      # cd web && npm run build（web/dist/ に出力）
 
 ### バックエンド（Go）
 
-- `cmd/server/main.go` — エントリポイント。Echo サーバー起動、DI、ルーティング
+- `cmd/server/main.go` — エントリポイント。Gin サーバー起動、DI、ルーティング
 - `internal/config/` — 環境変数読み込み
 - `internal/domain/` — `ClusterType`（3 種）、`ClusterSummary`、`ClusterDetail`、`AppError`
 - `internal/handler/` — HTTP ハンドラ、リクエスト/レスポンス DTO、バリデーション、エラーハンドラ
