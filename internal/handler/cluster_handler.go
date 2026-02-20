@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/jimaoka/aws-rdb-iac-console/internal/domain"
 	"github.com/jimaoka/aws-rdb-iac-console/internal/service"
-	"github.com/labstack/echo/v4"
 )
 
 // ClusterHandler handles HTTP requests for cluster operations.
@@ -18,8 +18,8 @@ func NewClusterHandler(svc *service.ClusterService) *ClusterHandler {
 	return &ClusterHandler{svc: svc}
 }
 
-// RegisterRoutes registers cluster routes on the given Echo group.
-func (h *ClusterHandler) RegisterRoutes(g *echo.Group) {
+// RegisterRoutes registers cluster routes on the given Gin router group.
+func (h *ClusterHandler) RegisterRoutes(g *gin.RouterGroup) {
 	g.GET("/clusters", h.ListClusters)
 	g.GET("/clusters/:type/:identifier", h.GetCluster)
 	g.POST("/clusters", h.CreateCluster)
@@ -28,87 +28,99 @@ func (h *ClusterHandler) RegisterRoutes(g *echo.Group) {
 }
 
 // ListClusters handles GET /clusters?type=xxx
-func (h *ClusterHandler) ListClusters(c echo.Context) error {
-	filterType := c.QueryParam("type")
+func (h *ClusterHandler) ListClusters(c *gin.Context) {
+	filterType := c.Query("type")
 
-	clusters, err := h.svc.ListClusters(c.Request().Context(), filterType)
+	clusters, err := h.svc.ListClusters(c.Request.Context(), filterType)
 	if err != nil {
-		return respondError(c, err)
+		respondError(c, err)
+		return
 	}
 
-	return c.JSON(http.StatusOK, ClusterListResponse{Clusters: clusters})
+	c.JSON(http.StatusOK, ClusterListResponse{Clusters: clusters})
 }
 
 // GetCluster handles GET /clusters/:type/:identifier
-func (h *ClusterHandler) GetCluster(c echo.Context) error {
+func (h *ClusterHandler) GetCluster(c *gin.Context) {
 	ct := domain.ClusterType(c.Param("type"))
 	if !ct.IsValid() {
-		return respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		return
 	}
 
 	identifier := c.Param("identifier")
-	detail, err := h.svc.GetCluster(c.Request().Context(), ct, identifier)
+	detail, err := h.svc.GetCluster(c.Request.Context(), ct, identifier)
 	if err != nil {
-		return respondError(c, err)
+		respondError(c, err)
+		return
 	}
 
-	return c.JSON(http.StatusOK, ClusterDetailResponse{Cluster: *detail})
+	c.JSON(http.StatusOK, ClusterDetailResponse{Cluster: *detail})
 }
 
 // CreateCluster handles POST /clusters
-func (h *ClusterHandler) CreateCluster(c echo.Context) error {
+func (h *ClusterHandler) CreateCluster(c *gin.Context) {
 	var req CreateClusterRequest
-	if err := c.Bind(&req); err != nil {
-		return respondError(c, domain.NewInvalidRequestError("invalid request body: "+err.Error()))
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, domain.NewInvalidRequestError("invalid request body: "+err.Error()))
+		return
 	}
 	if err := req.Validate(); err != nil {
-		return respondError(c, domain.NewInvalidRequestError(err.Error()))
+		respondError(c, domain.NewInvalidRequestError(err.Error()))
+		return
 	}
 
-	pr, err := h.svc.CreateCluster(c.Request().Context(), domain.ClusterType(req.Type), req.Identifier, req.Params)
+	pr, err := h.svc.CreateCluster(c.Request.Context(), domain.ClusterType(req.Type), req.Identifier, req.Params)
 	if err != nil {
-		return respondError(c, err)
+		respondError(c, err)
+		return
 	}
 
-	return c.JSON(http.StatusCreated, newPRResponse("cluster creation PR created", pr))
+	c.JSON(http.StatusCreated, newPRResponse("cluster creation PR created", pr))
 }
 
 // UpdateCluster handles PATCH /clusters/:type/:identifier
-func (h *ClusterHandler) UpdateCluster(c echo.Context) error {
+func (h *ClusterHandler) UpdateCluster(c *gin.Context) {
 	ct := domain.ClusterType(c.Param("type"))
 	if !ct.IsValid() {
-		return respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		return
 	}
 	identifier := c.Param("identifier")
 
 	var req UpdateClusterRequest
-	if err := c.Bind(&req); err != nil {
-		return respondError(c, domain.NewInvalidRequestError("invalid request body: "+err.Error()))
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, domain.NewInvalidRequestError("invalid request body: "+err.Error()))
+		return
 	}
 	if err := req.Validate(); err != nil {
-		return respondError(c, domain.NewInvalidRequestError(err.Error()))
+		respondError(c, domain.NewInvalidRequestError(err.Error()))
+		return
 	}
 
-	pr, err := h.svc.UpdateCluster(c.Request().Context(), ct, identifier, req.Params)
+	pr, err := h.svc.UpdateCluster(c.Request.Context(), ct, identifier, req.Params)
 	if err != nil {
-		return respondError(c, err)
+		respondError(c, err)
+		return
 	}
 
-	return c.JSON(http.StatusOK, newPRResponse("cluster update PR created", pr))
+	c.JSON(http.StatusOK, newPRResponse("cluster update PR created", pr))
 }
 
 // DeleteCluster handles DELETE /clusters/:type/:identifier
-func (h *ClusterHandler) DeleteCluster(c echo.Context) error {
+func (h *ClusterHandler) DeleteCluster(c *gin.Context) {
 	ct := domain.ClusterType(c.Param("type"))
 	if !ct.IsValid() {
-		return respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		respondError(c, domain.NewInvalidTypeError("invalid cluster type: "+string(ct)))
+		return
 	}
 	identifier := c.Param("identifier")
 
-	pr, err := h.svc.DeleteCluster(c.Request().Context(), ct, identifier)
+	pr, err := h.svc.DeleteCluster(c.Request.Context(), ct, identifier)
 	if err != nil {
-		return respondError(c, err)
+		respondError(c, err)
+		return
 	}
 
-	return c.JSON(http.StatusOK, newPRResponse("cluster deletion PR created", pr))
+	c.JSON(http.StatusOK, newPRResponse("cluster deletion PR created", pr))
 }

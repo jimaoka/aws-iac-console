@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/jimaoka/aws-rdb-iac-console/internal/domain"
 	ghTypes "github.com/jimaoka/aws-rdb-iac-console/internal/github"
-	"github.com/labstack/echo/v4"
 )
 
 // ErrorResponse is the standard error response format.
@@ -47,15 +47,16 @@ func newPRResponse(msg string, pr *ghTypes.PRResult) PRResponse {
 	}
 }
 
-func respondError(c echo.Context, err error) error {
+func respondError(c *gin.Context, err error) {
 	if appErr, ok := err.(*domain.AppError); ok {
 		status := mapErrorCodeToStatus(appErr.Code)
-		return c.JSON(status, ErrorResponse{
+		c.JSON(status, ErrorResponse{
 			Code:    string(appErr.Code),
 			Message: appErr.Message,
 		})
+		return
 	}
-	return c.JSON(http.StatusInternalServerError, ErrorResponse{
+	c.JSON(http.StatusInternalServerError, ErrorResponse{
 		Code:    string(domain.ErrorCodeInternal),
 		Message: err.Error(),
 	})
